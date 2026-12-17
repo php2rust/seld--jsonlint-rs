@@ -1,8 +1,8 @@
 # seld/jsonlint at 3a4a635a6a98b3283d818f7b91105a33d7d5c5fe: upstream file	classes	code lines	status	rust files
-src/Seld/JsonLint/DuplicateKeyException.php	DuplicateKeyException	18	pending	
-src/Seld/JsonLint/InvalidEncodingException.php	InvalidEncodingException	18	pending	
-src/Seld/JsonLint/JsonParser.php	JsonParser	465	pending	
-src/Seld/JsonLint/Lexer.php	Lexer	219	pending	
-src/Seld/JsonLint/ParsingException.php	ParsingException	14	pending	
-src/Seld/JsonLint/Undefined.php	Undefined	4	pending	
-src/Seld/JsonLint/Utf8Validator.php	Utf8Validator	251	pending	
+src/Seld/JsonLint/DuplicateKeyException.php	DuplicateKeyException	18	ported	crates/jsonlint/src/exception.rs
+src/Seld/JsonLint/InvalidEncodingException.php	InvalidEncodingException	18	ported	crates/jsonlint/src/exception.rs
+src/Seld/JsonLint/JsonParser.php	JsonParser	465	ported	crates/jsonlint/src/json_parser.rs
+src/Seld/JsonLint/Lexer.php	Lexer	219	ported	crates/jsonlint/src/lexer.rs
+src/Seld/JsonLint/ParsingException.php	ParsingException	14	ported	crates/jsonlint/src/exception.rs
+src/Seld/JsonLint/Undefined.php	Undefined	4	ported	crates/jsonlint/src/json_parser.rs
+src/Seld/JsonLint/Utf8Validator.php	Utf8Validator	251	ported	crates/jsonlint/src/utf8_validator.rs

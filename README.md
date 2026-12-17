@@ -21,12 +21,18 @@ documented scope.
 
 An unofficial Rust port of [seld/jsonlint](https://github.com/Seldaek/jsonlint) 1.12.4, the JSON parser whose errors say where the input went wrong ("Parse error on line 2: ... Expected one of: 'STRING', 'NUMBER', ..."), with its options for duplicate keys, comments and UTF-8 validation. symfony/serializer's `JsonDecode` uses it for `json_decode_detailed_errors`. The upstream revision is pinned in `parity/packages.tsv`; `parity/classes/` lists every upstream file and whether it is ported.
 
+The crate is `seld-jsonlint` (library `json_lint`): `JsonParser::parse()` gives a php-value `Value` (objects as `stdClass`, or arrays with `PARSE_TO_ASSOC`), `lint()` the `ParsingException` only. The lexer's PCRE rules are small matchers that give PCRE's match; 6,172 parses (upstream's test inputs and generated mutations of them, every flag set), all 65,536 `\uXXXX` escapes and 3,007 `Utf8Validator` inputs are recorded from PHP 8.4.27 (`oracle/recorders/json_parser.php`, `crates/jsonlint/tests/data/json_parser.json`).
+
+Known difference: php-value drops a value recursively, so dropping a value nested some ten thousand levels deep can overflow a small thread stack (the tests drop such values level by level).
+
 ## Status
 
 | Package | Tests | Ported | n/a | Pending |
 |---|---:|---:|---:|---:|
-| seld/jsonlint | 34 | 0 | 0 | 34 |
-| **Total** | 34 | 0 | 0 | 34 |
+| seld/jsonlint | 34 | 32 | 2 | 0 |
+| **Total** | 34 | 32 | 2 | 0 |
+
+The two `n/a` tests run only before PHP 7.1.
 
 ## Checks
 
