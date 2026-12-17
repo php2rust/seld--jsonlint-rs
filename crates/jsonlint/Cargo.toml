@@ -1,0 +1,26 @@
+[package]
+name = "seld-jsonlint"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+autotests = false
+description = "Port of seld/jsonlint: a JSON parser with detailed parse errors, duplicate-key handling, comments and UTF-8 validation"
+
+[lib]
+name = "json_lint"
+
+[dependencies]
+php-value = { workspace = true }
+
+[dev-dependencies]
+php-value = { workspace = true, features = ["vectors"] }
+rstest = "0.26.1"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
