@@ -13,14 +13,15 @@
 use std::fs;
 use std::time::Instant;
 
-use json_lint::json_parser::{
+use php2rs_compatibility_tools::value::json::{decode_assoc, decode_object};
+use php2rs_compatibility_tools::value::serialize::serialize;
+use php2rs_compatibility_tools::value::vectors::phpunit_equals;
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value, php_array};
+use php2rs_seld_jsonlint::json_parser::{
     ALLOW_COMMENTS, ALLOW_DUPLICATE_KEYS, ALLOW_DUPLICATE_KEYS_TO_ARRAY, DETECT_KEY_CONFLICTS,
     PARSE_TO_ASSOC, VALIDATE_UTF8_ENCODING,
 };
-use json_lint::{Error, JsonParser, Kind, ParsingException};
-use php_value::json::{decode_assoc, decode_object};
-use php_value::vectors::phpunit_equals;
-use php_value::{Key, PhpArray, Value, php_array};
+use php2rs_seld_jsonlint::{Error, JsonParser, Kind, ParsingException};
 use rstest::rstest;
 
 /// `JsonParserTest::$json`.
@@ -73,6 +74,11 @@ fn json_decode(input: &str) -> Value {
 
 fn parse(input: &str, flags: i64) -> Value {
     JsonParser::new().parse(input.as_bytes(), flags).unwrap()
+}
+
+/// `assertSame()` on values without objects.
+fn assert_same(expected: &Value, actual: &Value, message: &str) {
+    assert_eq!(serialize(expected), serialize(actual), "{message}");
 }
 
 /// The `ParsingException` (or subclass) that `parse()` throws.
@@ -152,6 +158,41 @@ fn property(object: &Value, name: &str) -> Option<Value> {
 #[case::five_hex_digits(r#""\u1f47d""#)]
 fn testParsesValidStrings(#[case] input: &str) {
     assert!(phpunit_equals(&json_decode(input), &parse(input, 0)));
+}
+
+#[rstest]
+#[case::nul(r#""\u0000""#)]
+#[case::controls(r#""\u0001\u001f""#)]
+#[case::one_and_two_bytes(r#""\u007f\u0080\u009f""#)]
+#[case::two_and_three_bytes(r#""\u00e9\u07ff\u0800\uffff""#)]
+#[case::surrogate_pair(r#""\ud83d\ude00""#)]
+#[case::surrogate_pair_in_text(r#""a\ud834\udd1eb""#)]
+#[case::first_and_last_pair(r#""\ud800\udc00\udbff\udfff""#)]
+#[case::escaped_backslashes(r#""\\ud83d\\ude00""#)]
+#[case::escaped_backslash_and_pair(r#""\\\ud83d\ude00""#)]
+fn testParsesUnicodeEscapes(#[case] input: &str) {
+    assert_same(&json_decode(input), &parse(input, 0), input);
+}
+
+#[rstest]
+#[case::first(r#"{"\u0000a": 1}"#, 0)]
+#[case::only_nul(r#"{"\u0000": 1}"#, 0)]
+#[case::second(r#"{"a": 1, "\u0000b": 2}"#, 0)]
+#[case::second_detect(r#"{"a": 1, "\u0000b": 2}"#, DETECT_KEY_CONFLICTS)]
+#[case::second_allow(r#"{"a": 1, "\u0000b": 2}"#, ALLOW_DUPLICATE_KEYS)]
+fn testErrorOnNulPrefixedKeyInObjectMode(#[case] input: &str, #[case] flags: i64) {
+    let e = parsing_exception(input.as_bytes(), flags);
+    assert_contains("The decoded property name is invalid", &e);
+}
+
+#[test]
+fn testNulInKeysMatchesJsonDecode() {
+    let json = r#"{"\u0000a": 1, "b\u0000": 2}"#;
+    let expected = decode_assoc(json.as_bytes(), 512, false).unwrap();
+    assert_same(&expected, &parse(json, PARSE_TO_ASSOC), json);
+
+    let json = r#"{"a\u0000b": 1}"#;
+    assert!(phpunit_equals(&json_decode(json), &parse(json, 0)));
 }
 
 #[test]
@@ -377,6 +418,29 @@ fn testDuplicateKeysToArray() {
         ])
         .identical(&result)
     );
+}
+
+#[test]
+fn testParsesIntegersOutsideOfTheIntRangeAsFloats() {
+    let (max, min) = (i64::MAX.to_string(), i64::MIN.to_string());
+    for json in ["0", "-0", "1", "-1", &max, &min] {
+        assert_same(&json_decode(json), &parse(json, 0), json);
+    }
+
+    let long = format!("1{}", "0".repeat(30));
+    for json in [
+        "9223372036854775808",
+        "-9223372036854775809",
+        "12345678901234567890",
+        &long,
+        "2147483648",
+        "-2147483649",
+    ] {
+        assert_same(&json_decode(json), &parse(json, 0), json);
+    }
+
+    let json = r#"{"id": 18446744073709551615, "ids": [9223372036854775807, 9223372036854775808]}"#;
+    assert!(phpunit_equals(&json_decode(json), &parse(json, 0)));
 }
 
 #[test]

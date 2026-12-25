@@ -1,0 +1,16 @@
+[package]
+name = "seld-jsonlint"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-seld-jsonlint; use that crate instead"
+
+[lib]
+name = "json_lint"
+
+[dependencies]
+php2rs-seld-jsonlint = { path = "../crates/jsonlint", default-features = false }
+
+[lints]
+workspace = true

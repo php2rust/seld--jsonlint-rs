@@ -14,9 +14,9 @@
 
 use std::mem;
 
-use php_value::error_handler::{self, ErrorLevel};
-use php_value::object::StdClass;
-use php_value::{Key, PhpArray, PhpString, Value, html, ops};
+use php2rs_compatibility_tools::value::error_handler::{self, ErrorLevel};
+use php2rs_compatibility_tools::value::object::StdClass;
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Value, ops};
 
 use crate::exception::{Error, ParsingException};
 use crate::lexer::{self, Lexer, Location};
@@ -260,7 +260,18 @@ fn append(target: &mut Value, item: Value) -> Result<(), Error> {
     }
 }
 
-/// `stringInterpolation()` over `preg_replace_callback('{(?:\\["bfnrt/\\]|\\u[a-fA-F0-9]{4})}', ...)`.
+/// The code unit of the `\uXXXX` escape at the start of `text`.
+fn unicode_escape(text: &[u8]) -> Option<u32> {
+    let digits = text.strip_prefix(b"\\u")?.get(..4)?;
+    digits.iter().try_fold(0, |unit, &digit| {
+        char::from(digit)
+            .to_digit(16)
+            .map(|digit| unit * 16 + digit)
+    })
+}
+
+/// `stringInterpolation()` over `preg_replace_callback()` with the pattern
+/// `{(?:\\u[dD][89abAB][a-fA-F0-9]{2}\\u[dD][c-fC-F][a-fA-F0-9]{2}|\\["bfnrt/\\]|\\u[a-fA-F0-9]{4})}`.
 fn unescape(text: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(text.len());
     let mut i = 0;
@@ -282,18 +293,24 @@ fn unescape(text: &[u8]) -> Vec<u8> {
                 i += 2;
                 continue;
             }
-            if text.get(i + 1) == Some(&b'u')
-                && text.len() >= i + 6
-                && text[i + 2..i + 6].iter().all(u8::is_ascii_hexdigit)
-            {
-                // html_entity_decode('&#x'.ltrim(substr($m, 2), '0').';', ENT_QUOTES, 'UTF-8')
-                let hex = &text[i + 2..i + 6];
-                let digits = &hex[hex.iter().take_while(|&&b| b == b'0').count()..];
-                let mut entity = b"&#x".to_vec();
-                entity.extend_from_slice(digits);
-                entity.push(b';');
-                out.extend(html::html_entity_decode(&entity));
-                i += 6;
+            if let Some(unit) = unicode_escape(&text[i..]) {
+                let low = unicode_escape(&text[i + 6..]);
+                let (code_point, len) = match low {
+                    Some(low @ 0xdc00..=0xdfff) if (0xd800..=0xdbff).contains(&unit) => {
+                        (0x1_0000 + ((unit - 0xd800) << 10) + (low - 0xdc00), 12)
+                    }
+                    _ => (unit, 6),
+                };
+                if let Some(c) = char::from_u32(code_point) {
+                    out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+                } else {
+                    // An unpaired surrogate has no UTF-8 encoding:
+                    // html_entity_decode() leaves its entity as it is.
+                    out.extend_from_slice(b"&#x");
+                    out.extend_from_slice(&text[i + 2..i + 6]);
+                    out.push(b';');
+                }
+                i += len;
                 continue;
             }
         }
@@ -571,6 +588,20 @@ impl JsonParser {
         ParsingException::duplicate_key(message, Value::String(key.clone()), details).into()
     }
 
+    /// `failOnInvalidPropertyName()`: PHP objects cannot have a property
+    /// name that starts with NUL; `json_decode()` fails the same way.
+    fn fail_on_invalid_property_name(&self, key: &PhpString, yylineno: i64) -> Result<(), Error> {
+        if key.as_bytes().first() != Some(&0) {
+            return Ok(());
+        }
+        let mut message = format!("Parse error on line {}:\n", yylineno + 1).into_bytes();
+        message.extend(self.lexer.show_position());
+        message.extend_from_slice(b"\nThe decoded property name is invalid, it cannot start with \\u0000 unless parsing to associative arrays");
+        let mut details = PhpArray::new();
+        details.insert("line", Value::Int(yylineno + 1));
+        Err(ParsingException::new(message, details).into())
+    }
+
     /// `performAction()`: pushes the production's value on `vstack`
     /// (popped again by the caller), or gives the parse result.
     fn perform_action(
@@ -587,12 +618,18 @@ impl JsonParser {
             1 => Semantic::Value(Value::String(PhpString::from(unescape(yytext)))),
             2 => {
                 let text = Value::String(PhpString::from(yytext));
-                // floatval() with an exponent or a fraction, else intval().
-                Semantic::Value(if yytext.iter().any(|b| matches!(b, b'e' | b'E' | b'.')) {
-                    Value::Float(ops::to_float(&text))
-                } else {
-                    Value::Int(ops::to_int(&text))
-                })
+                let int = ops::to_int(&text);
+                // floatval() with an exponent or a fraction, and for an
+                // integer outside of the int range, which intval() caps.
+                Semantic::Value(
+                    if yytext.iter().any(|b| matches!(b, b'e' | b'E' | b'.'))
+                        || (int.to_string().as_bytes() != yytext && yytext != b"-0")
+                    {
+                        Value::Float(ops::to_float(&text))
+                    } else {
+                        Value::Int(int)
+                    },
+                )
             }
             3 => Semantic::Value(Value::Null),
             4 => Semantic::Value(Value::Bool(true)),
@@ -617,6 +654,9 @@ impl JsonParser {
                 let Semantic::Member(key, value) = take(&mut self.vstack, len) else {
                     return Ok(None);
                 };
+                if self.flags & PARSE_TO_ASSOC == 0 {
+                    self.fail_on_invalid_property_name(&key, yylineno)?;
+                }
                 let mut members = PhpArray::new();
                 members.insert(Key::from_bytes(key.as_bytes()), value);
                 if self.flags & PARSE_TO_ASSOC != 0 {
@@ -683,6 +723,9 @@ impl JsonParser {
         assoc: bool,
         yylineno: i64,
     ) -> Result<(), Error> {
+        if !assoc {
+            self.fail_on_invalid_property_name(key, yylineno)?;
+        }
         let k = Key::from_bytes(key.as_bytes());
         let exists = isset(members, &k);
         if self.flags & DETECT_KEY_CONFLICTS != 0 && exists {

@@ -6,7 +6,7 @@
 
 use std::{error, fmt};
 
-use php_value::{Key, PhpArray, Value};
+use php2rs_compatibility_tools::value::{Key, PhpArray, Value};
 
 /// The class of a [`ParsingException`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
