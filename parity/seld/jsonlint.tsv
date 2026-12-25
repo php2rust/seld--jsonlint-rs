@@ -1,4 +1,4 @@
-# seld/jsonlint at 3a4a635a6a98b3283d818f7b91105a33d7d5c5fe: upstream test	method	status	rust test
+# seld/jsonlint at b0fa44dc0a7e03f4ed8617a679ab3690ee0088f5: upstream test	method	status	rust test
 tests/JsonParserTest.php	JsonParserTest::testAvoidLeakingInfoForInvalidFiles	ported	crates/jsonlint/tests/json_parser_test.rs::testAvoidLeakingInfoForInvalidFiles
 tests/JsonParserTest.php	JsonParserTest::testDetectsKeyOverrides	ported	crates/jsonlint/tests/json_parser_test.rs::testDetectsKeyOverrides
 tests/JsonParserTest.php	JsonParserTest::testDetectsKeyOverridesWithEmpty	n/a: runs only before PHP 7.1 (markTestSkipped on 7.1+); the port follows PHP 8.4	
@@ -11,6 +11,7 @@ tests/JsonParserTest.php	JsonParserTest::testErrorOnLongUnescapedBackslash	porte
 tests/JsonParserTest.php	JsonParserTest::testErrorOnLongUnescapedBackslash2	ported	crates/jsonlint/tests/json_parser_test.rs::testErrorOnLongUnescapedBackslash2
 tests/JsonParserTest.php	JsonParserTest::testErrorOnMultilineString	ported	crates/jsonlint/tests/json_parser_test.rs::testErrorOnMultilineString
 tests/JsonParserTest.php	JsonParserTest::testErrorOnNonJsonWhitespace	ported	crates/jsonlint/tests/json_parser_test.rs::testErrorOnNonJsonWhitespace
+tests/JsonParserTest.php	JsonParserTest::testErrorOnNulPrefixedKeyInObjectMode	ported	crates/jsonlint/tests/json_parser_test.rs::testErrorOnNulPrefixedKeyInObjectMode
 tests/JsonParserTest.php	JsonParserTest::testErrorOnTrailingComma	ported	crates/jsonlint/tests/json_parser_test.rs::testErrorOnTrailingComma
 tests/JsonParserTest.php	JsonParserTest::testErrorOnUnescapedBackslash	ported	crates/jsonlint/tests/json_parser_test.rs::testErrorOnUnescapedBackslash
 tests/JsonParserTest.php	JsonParserTest::testErrorOnUnterminatedString	ported	crates/jsonlint/tests/json_parser_test.rs::testErrorOnUnterminatedString
@@ -18,11 +19,14 @@ tests/JsonParserTest.php	JsonParserTest::testFileNonValidUTF8	ported	crates/json
 tests/JsonParserTest.php	JsonParserTest::testFileValidUTF8	ported	crates/jsonlint/tests/json_parser_test.rs::testFileValidUTF8
 tests/JsonParserTest.php	JsonParserTest::testFileWithBOM	ported	crates/jsonlint/tests/json_parser_test.rs::testFileWithBOM
 tests/JsonParserTest.php	JsonParserTest::testLongString	ported	crates/jsonlint/tests/json_parser_test.rs::testLongString
+tests/JsonParserTest.php	JsonParserTest::testNulInKeysMatchesJsonDecode	ported	crates/jsonlint/tests/json_parser_test.rs::testNulInKeysMatchesJsonDecode
 tests/JsonParserTest.php	JsonParserTest::testParseNoneTerminatingString	ported	crates/jsonlint/tests/json_parser_test.rs::testParseNoneTerminatingString
 tests/JsonParserTest.php	JsonParserTest::testParseToArray	ported	crates/jsonlint/tests/json_parser_test.rs::testParseToArray
 tests/JsonParserTest.php	JsonParserTest::testParsesDeeplyNestedInputs	ported	crates/jsonlint/tests/json_parser_test.rs::testParsesDeeplyNestedInputs
+tests/JsonParserTest.php	JsonParserTest::testParsesIntegersOutsideOfTheIntRangeAsFloats	ported	crates/jsonlint/tests/json_parser_test.rs::testParsesIntegersOutsideOfTheIntRangeAsFloats
 tests/JsonParserTest.php	JsonParserTest::testParsesJsonStringWithComments	ported	crates/jsonlint/tests/json_parser_test.rs::testParsesJsonStringWithComments
 tests/JsonParserTest.php	JsonParserTest::testParsesMultiInARow	ported	crates/jsonlint/tests/json_parser_test.rs::testParsesMultiInARow
+tests/JsonParserTest.php	JsonParserTest::testParsesUnicodeEscapes	ported	crates/jsonlint/tests/json_parser_test.rs::testParsesUnicodeEscapes
 tests/JsonParserTest.php	JsonParserTest::testParsesValidStrings	ported	crates/jsonlint/tests/json_parser_test.rs::testParsesValidStrings
 tests/JsonParserTest.php	JsonParserTest::testParsingTimeScalesLinearly	ported	crates/jsonlint/tests/json_parser_test.rs::testParsingTimeScalesLinearly
 tests/Utf8ValidatorTest.php	Utf8ValidatorTest::testExceptionExposesPositionDetails	ported	crates/jsonlint/tests/utf8_validator_test.rs::testExceptionExposesPositionDetails

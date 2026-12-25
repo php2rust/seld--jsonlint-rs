@@ -7,9 +7,9 @@
 
 use std::sync::LazyLock;
 
-use json_lint::{Error, JsonParser, utf8_validator};
-use php_value::serialize::serialize;
-use php_value::{PhpArray, Value, error_handler};
+use php2rs_compatibility_tools::value::serialize::serialize;
+use php2rs_compatibility_tools::value::{PhpArray, Value, error_handler};
+use php2rs_seld_jsonlint::{Error, JsonParser, utf8_validator};
 use serde_json::Value as Json;
 
 static DATA: LazyLock<Json> =

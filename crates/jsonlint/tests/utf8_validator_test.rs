@@ -4,9 +4,9 @@
 //!
 //! Upstream: seld/jsonlint tests/Utf8ValidatorTest.php
 
-use json_lint::ParsingException;
-use json_lint::utf8_validator::validate;
-use php_value::{Key, Value};
+use php2rs_compatibility_tools::value::{Key, Value};
+use php2rs_seld_jsonlint::ParsingException;
+use php2rs_seld_jsonlint::utf8_validator::validate;
 use rstest::rstest;
 
 fn invalid(input: &[u8]) -> ParsingException {
