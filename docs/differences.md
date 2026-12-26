@@ -8,7 +8,7 @@ means that the compiler enforces it.
 Review: tests and source compared with the PHP source on 2026-12-26
 (`parity/ported-test-audit.tsv`). 6,484 parses, all 65,536 `\uXXXX` escapes and 3,007
 inputs of `Utf8Validator` give the same results as PHP 8.4.27 (`tests/recorded.rs`).
-Not yet approved by the owner.
+Approved by the owner on 2026-12-26.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
