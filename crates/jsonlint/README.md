@@ -6,10 +6,28 @@ _php2rust is an independent project. It is not affiliated with, or endorsed by, 
 
 # php2rs-seld-jsonlint
 
-A Rust port of [seld/jsonlint](https://github.com/Seldaek/jsonlint) 1.12.5: a JSON
-parser whose errors say where the input went wrong and what was expected
-("Parse error on line 2: ... Expected one of: 'STRING', 'NUMBER', ..."). Options detect
-or keep duplicate keys, allow comments and check UTF-8.
+An unofficial Rust port of
+[seld/jsonlint](https://github.com/Seldaek/jsonlint) 1.12.5: a JSON parser
+whose errors say on which line the input went wrong and what was expected.
+
+[Documentation](https://docs.rs/php2rs-seld-jsonlint) ·
+[Source](https://github.com/php2rust/seld--jsonlint-rs/tree/main/crates/jsonlint) ·
+[Original PHP package](https://github.com/Seldaek/jsonlint)
+
+```toml
+[dependencies]
+php2rs-seld-jsonlint = "0.1.0"
+```
+
+```rust
+use php2rs_seld_jsonlint::JsonParser;
+
+let mut parser = JsonParser::new();
+assert!(parser.lint(br#"{"name": "demo"}"#, 0)?.is_none());
+
+let error = parser.lint(b"{\n  \"name\": demo\n}", 0)?.expect("an error");
+assert!(error.message().starts_with(b"Parse error on line 2:"));
+```
 
 `JsonParser::parse()` gives a PHP value (objects as `stdClass`, or arrays with
 `PARSE_TO_ASSOC`), and `lint()` gives only the `ParsingException`.
