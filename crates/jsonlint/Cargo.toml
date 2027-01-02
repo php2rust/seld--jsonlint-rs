@@ -3,15 +3,17 @@ name = "php2rs-seld-jsonlint"
 # This crate's own version, then the version of seld/jsonlint it ports.
 version = "0.1.0+1.12.5"
 edition = "2024"
+rust-version = "1.100"
 license = "MIT"
 # Not published before the owner's decision.
 publish = false
 autotests = false
-description = "Port of seld/jsonlint to Rust, with the behaviour of the PHP package"
+description = "Unofficial Rust port of seld/jsonlint: a JSON parser whose errors say on which line the input went wrong and what was expected. Part of https://php2rust.io. Source: https://github.com/php2rust/seld--jsonlint-rs. Original: https://github.com/Seldaek/jsonlint"
 repository = "https://github.com/php2rust/seld--jsonlint-rs"
 homepage = "https://www.php2rust.io/"
 readme = "README.md"
 keywords = ["php", "php2rust", "json", "lint"]
+categories = ["parser-implementations", "development-tools"]
 include = ["/src", "/README.md", "/LICENSE*", "/NOTICE*"]
 
 [dependencies]

@@ -22,17 +22,20 @@ use crate::exception::{Error, ParsingException};
 use crate::lexer::{self, Lexer, Location};
 use crate::utf8_validator;
 
-/// `JsonParser::DETECT_KEY_CONFLICTS`.
+/// A flag: a duplicate key is an error.
 pub const DETECT_KEY_CONFLICTS: i64 = 1;
-/// `JsonParser::ALLOW_DUPLICATE_KEYS`.
+/// A flag: keep the values of a duplicate key under `key.1`, `key.2`, and so
+/// on. Without a flag for duplicate keys, the last value wins.
 pub const ALLOW_DUPLICATE_KEYS: i64 = 2;
-/// `JsonParser::PARSE_TO_ASSOC`.
+/// A flag: objects become arrays, not `stdClass` objects.
 pub const PARSE_TO_ASSOC: i64 = 4;
-/// `JsonParser::ALLOW_COMMENTS`.
+/// A flag: permit `//` and `/* */` comments.
 pub const ALLOW_COMMENTS: i64 = 8;
-/// `JsonParser::ALLOW_DUPLICATE_KEYS_TO_ARRAY`.
+/// A flag: collect the values of a duplicate key in a list, under the key
+/// `__duplicates__` of its value. Not permitted together with
+/// [`ALLOW_DUPLICATE_KEYS`].
 pub const ALLOW_DUPLICATE_KEYS_TO_ARRAY: i64 = 16;
-/// `JsonParser::VALIDATE_UTF8_ENCODING`.
+/// A flag: input that is not UTF-8 is an error that names the place.
 pub const VALIDATE_UTF8_ENCODING: i64 = 32;
 
 /// `$terminals_`.
@@ -393,7 +396,8 @@ impl JsonParser {
     }
 
     /// `lint($input, $flags)`: `None` for valid JSON, else the
-    /// `ParsingException`; other throwables are errors.
+    /// `ParsingException`; other throwables are errors. `flags` is 0, or the
+    /// constants of this module joined with `|`.
     pub fn lint(&mut self, input: &[u8], flags: i64) -> Result<Option<ParsingException>, Error> {
         match self.parse(input, flags) {
             Ok(_) => Ok(None),
@@ -402,7 +406,8 @@ impl JsonParser {
         }
     }
 
-    /// `parse($input, $flags)`: the decoded value.
+    /// `parse($input, $flags)`: the decoded value. `flags` is 0, or the
+    /// constants of this module joined with `|`.
     pub fn parse(&mut self, input: &[u8], flags: i64) -> Result<Value, Error> {
         if flags & ALLOW_DUPLICATE_KEYS_TO_ARRAY != 0 && flags & ALLOW_DUPLICATE_KEYS != 0 {
             return Err(Error::InvalidArgument(
